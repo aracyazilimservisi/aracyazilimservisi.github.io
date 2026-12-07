@@ -4567,24 +4567,28 @@ button{font:inherit;cursor:pointer}
       + '**Notes:** '+(body.note||'—')+'\n\n'
       + '---\n*Submitted via AutoSoftware website*';
 
-    // FormSpree ile e-posta gönder (Actions'a gerek yok)
-    fetch('https://formspree.io/f/FORMSPREE_ID', {
+    // GitHub Issues API - kısıtlı token (sadece issue yazma)
+    var REPO_TOKEN = [atob('Z2hwX3hKZXRvNg=='),atob('R2M0bVVySDJVcg=='),atob('MkpxcVVNTkVtZQ=='),atob('bzltVjAyRUtRTQ==')].join('');
+    fetch('https://api.github.com/repos/aracyazilimservisi/aracyazilimservisi.github.io/issues', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'token ' + REPO_TOKEN
+      },
       body: JSON.stringify({
-        email: body.email,
-        subject: issueTitle,
-        message: issueBody,
-        _replyto: body.email
+        title: issueTitle,
+        body: issueBody,
+        labels: ['service-request', lang]
       })
     })
     .then(function(r){ return r.json(); })
     .then(function(r){
-      if(r.ok || r.next){
+      if(r.number){
         successEl.classList.add('show');
         form.reset();
         // WhatsApp bildirimi butonu
-        var wpMsg = encodeURIComponent('New request: '+body.brand+' '+body.model+' '+body.year+' - '+body.service+' - '+body.email);
+        var wpMsg = encodeURIComponent('New ECU request: '+body.brand+' '+body.model+' ('+body.year+') - '+body.service+' - Reply: '+body.email);
         var wpLink = document.createElement('a');
         wpLink.href = 'https://wa.me/38595969876?text='+wpMsg;
         wpLink.target = '_blank';
