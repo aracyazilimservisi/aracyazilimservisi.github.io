@@ -1,0 +1,56 @@
+name: New Service Request Notification
+
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    if: contains(github.event.issue.title, 'New Request:')
+    
+    steps:
+      - name: Send Email Notification
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.GMAIL_USER }}
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          subject: "🔧 ${{ github.event.issue.title }}"
+          to: aracyazilimservisi@gmail.com
+          from: AutoSoftware Notifications <${{ secrets.GMAIL_USER }}>
+          html_body: |
+            <h2 style="color:#E8001C">New Service Request</h2>
+            <p><strong>Title:</strong> ${{ github.event.issue.title }}</p>
+            <hr>
+            ${{ github.event.issue.body }}
+            <hr>
+            <p><a href="${{ github.event.issue.html_url }}">View on GitHub</a></p>
+            <p><a href="https://wa.me/38595969876">Reply via WhatsApp</a></p>
+
+      - name: Save to sylambar via Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      - name: Write to sylambar database
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_DATE: ${{ github.event.issue.created_at }}
+        run: python scripts/save_request.py
+
+      - name: Commit database update
+        run: |
+          git config user.name "AutoSoftware Bot"
+          git config user.email "aracyazilimservisi@gmail.com"
+          git add data/requests.ambar
+          git diff --staged --quiet || git commit -m "data: new request #${{ github.event.issue.number }}"
+          git push
